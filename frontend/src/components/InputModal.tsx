@@ -44,7 +44,7 @@ export function InputModal({ args, respond, status }: InputModalProps) {
             placeholder="Enter your response..."
           />
         );
-      
+
       case 'number':
         return (
           <input
@@ -55,20 +55,21 @@ export function InputModal({ args, respond, status }: InputModalProps) {
             placeholder="Enter a number..."
           />
         );
-      
+
       case 'boolean':
         return (
           <select
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             className="w-full border border-gray-300 rounded-md p-2"
+            aria-label="Select boolean option"
           >
             <option value="">Select an option...</option>
             <option value="true">True</option>
             <option value="false">False</option>
           </select>
         );
-      
+
       case 'select':
         const options = args.context?.options || [];
         return (
@@ -76,6 +77,7 @@ export function InputModal({ args, respond, status }: InputModalProps) {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             className="w-full border border-gray-300 rounded-md p-2"
+            aria-label="Select option from list"
           >
             <option value="">Select an option...</option>
             {options.map((option: string) => (
@@ -83,7 +85,7 @@ export function InputModal({ args, respond, status }: InputModalProps) {
             ))}
           </select>
         );
-      
+
       default:
         return (
           <input
@@ -102,7 +104,7 @@ export function InputModal({ args, respond, status }: InputModalProps) {
       <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
         <h3 className="text-lg font-semibold mb-4">Input Required</h3>
         <p className="text-gray-600 mb-4">{args.prompt}</p>
-        
+
         <div className="mb-4">
           {renderInputField()}
         </div>

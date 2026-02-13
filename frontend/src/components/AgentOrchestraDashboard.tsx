@@ -137,6 +137,7 @@ export default function AgentOrchestraDashboard() {
                   value={workflowType}
                   onChange={(e) => setWorkflowType(e.target.value)}
                   className="w-full p-2 border rounded-lg"
+                  aria-label="Select workflow type"
                 >
                   <option value="full_analysis">Full Analysis</option>
                   <option value="architecture_only">Architecture Only</option>
