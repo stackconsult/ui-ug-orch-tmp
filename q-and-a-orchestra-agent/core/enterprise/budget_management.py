@@ -13,8 +13,8 @@ from datetime import datetime, date
 from enum import Enum
 import uuid
 import smtplib
-from email.mime.text import MimeText
-from email.mime.multipart import MimeMultipart
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text, select, and_, or_

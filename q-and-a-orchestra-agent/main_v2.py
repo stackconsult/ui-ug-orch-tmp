@@ -651,6 +651,23 @@ async def get_recommendations(tenant_context: Optional[TenantContext] = Depends(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+# CopilotKit integration
+from copilotkit_integration import router as copilotkit_router, inject_dependencies
+
+# Include CopilotKit router
+app.include_router(copilotkit_router)
+
+# Inject dependencies into CopilotKit integration after initialization
+@app.on_event("startup")
+async def startup_copilotkit():
+    """Initialize CopilotKit dependencies after all components are ready."""
+    if model_router and orchestrator:
+        inject_dependencies(model_router, orchestrator, audit_logger, budget_manager)
+        logger.info("CopilotKit integration initialized successfully")
+    else:
+        logger.warning("CopilotKit integration initialization failed - missing dependencies")
+
+
 # Legacy v1 endpoints for backward compatibility
 @app.post("/v1/chat")
 async def chat_v1_legacy(request: ChatRequest):
