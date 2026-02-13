@@ -1,14 +1,14 @@
 # Agent Orchestra Production Build
 
-**Enterprise-grade multi-agent orchestration system with intelligent LLM routing and comprehensive security.**
+**Enterprise-grade multi-agent orchestration system with CopilotKit integration for AI-human collaboration.**
 
-A production-ready system that orchestrates specialized AI agents for software development tasks, featuring intelligent model routing, multi-tenancy, budget management, and enterprise-grade security controls.
+A production-ready full-stack system that orchestrates specialized AI agents for software development tasks, featuring intelligent model routing, multi-tenancy, budget management, and a modern React frontend with real-time human-in-the-loop workflows.
 
 ---
 
 ## 🎯 What It Does
 
-Agent Orchestra is a comprehensive AI-powered development assistant that:
+Agent Orchestra is a comprehensive AI-powered development platform that:
 
 - **Analyzes repositories** to understand codebase structure and architecture
 - **Extracts requirements** from project specifications and user stories
@@ -16,11 +16,19 @@ Agent Orchestra is a comprehensive AI-powered development assistant that:
 - **Creates implementation plans** with detailed step-by-step guidance
 - **Validates implementations** against best practices and requirements
 - **Routes intelligently** between local and cloud LLMs based on task complexity and cost
+- **Enables human collaboration** through CopilotKit integration with approval workflows
+- **Provides real-time monitoring** via modern React dashboard with WebSocket updates
 
 ### 🏗️ System Architecture
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
+│                    React Frontend                           │
+│  ┌─────────────┬─────────────┬─────────────┬─────────────┐  │
+│  │ Dashboard   │ CopilotKit  │ WebSocket   │ State Mgmt  │  │
+│  │ UI          │ Integration │ Updates     │ (Zustand)   │  │
+│  └─────────────┴─────────────┴─────────────┴─────────────┘  │
+├─────────────────────────────────────────────────────────────┤
 │                    API Gateway (FastAPI)                    │
 ├─────────────────────────────────────────────────────────────┤
 │  Security │ Rate Limit │ CORS │ Audit │ Multi-tenancy       │
@@ -49,6 +57,7 @@ Agent Orchestra is a comprehensive AI-powered development assistant that:
 ### Prerequisites
 
 - **Python 3.11+** (3.13 compatible)
+- **Node.js 18+** and **npm** for frontend
 - **Ollama** (for local models) - Optional but recommended
 - **Redis** (for caching and message bus)
 - **PostgreSQL** (for audit logs and analytics)
@@ -60,22 +69,25 @@ Agent Orchestra is a comprehensive AI-powered development assistant that:
 git clone https://github.com/stackconsult/agent-orchestra-production-build-tmp
 cd agent-orchestra-production-build-tmp
 
-# Setup Python environment
+# Setup Backend
+cd q-and-a-orchestra-agent
 python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-cd q-and-a-orchestra-agent
 pip install -r requirements.txt
 
+# Setup Frontend
+cd ../frontend
+npm install
+
 # Setup environment
-cp .env.example .env
-# Edit .env with your configuration
+cp ../q-and-a-orchestra-agent/.env.example ../q-and-a-orchestra-agent/.env
+cp .env.local.example .env.local
+# Edit .env files with your configuration
 ```
 
 ### Environment Configuration
 
-Create `.env` file:
+**Backend (.env):**
 
 ```bash
 # Core Configuration
@@ -101,18 +113,78 @@ APP_URL=http://localhost:8000
 FRONTEND_URL=http://localhost:3000
 ```
 
-### Running the System
+**Frontend (.env.local):**
 
 ```bash
-# Start the main application
-cd q-and-a-orchestra-agent
-python main_v2.py
+# Frontend Configuration
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_COPKIT_URL=http://localhost:8000/copilotkit
+NEXT_PUBLIC_WS_URL=ws://localhost:8000/ws
 
-# Or use the development script
-./scripts/start_dev.sh
+# Development/Production
+NODE_ENV=development
+
+# Feature Flags
+NEXT_PUBLIC_ENABLE_WEBSOCKET=true
+NEXT_PUBLIC_ENABLE_ANALYTICS=true
 ```
 
-The API will be available at `http://localhost:8000`
+### Running the System
+
+**Start Backend:**
+
+```bash
+cd q-and-a-orchestra-agent
+python main_v2.py
+```
+
+**Start Frontend:**
+
+```bash
+cd frontend
+npm run dev
+```
+
+**Access the Application:**
+
+- Frontend Dashboard: `http://localhost:3000`
+- Backend API: `http://localhost:8000`
+- API Documentation: `http://localhost:8000/docs`
+
+---
+
+## 🎨 Frontend Features
+
+### CopilotKit Integration
+
+The React frontend provides seamless AI-human collaboration:
+
+- **Agent Orchestration Dashboard** - Real-time monitoring of agent status and progress
+- **Human Approval Workflows** - Interactive approval modals for critical actions
+- **Human Input Collection** - Dynamic forms for gathering additional context
+- **WebSocket Updates** - Live status updates without page refresh
+- **State Management** - Zustand-based consistent state across components
+
+### Key Components
+
+- **AgentOrchestraDashboard** - Main dashboard with agent status and controls
+- **ApprovalModal** - Interactive approval interface for critical operations
+- **InputModal** - Dynamic input collection for various data types
+- **useAgentOrchestration** - Hook for agent task execution
+- **useHumanApproval** - Hook for human-in-the-loop workflows
+
+### Frontend Architecture
+
+```typescript
+// Example: Using CopilotKit hooks
+import { useAgentOrchestration } from '@/hooks/useAgentOrchestration';
+
+function MyComponent() {
+  const { isExecuting, currentTask } = useAgentOrchestration();
+  
+  // Component logic with real-time agent status
+}
+```
 
 ---
 
@@ -133,6 +205,42 @@ Authorization: Bearer <token>
   "context": {
     "repository_path": "/path/to/repo",
     "task_type": "analysis"
+  }
+}
+```
+
+#### CopilotKit Integration
+
+```http
+POST /copilotkit/actions
+Content-Type: application/json
+
+{
+  "name": "executeAgentTask",
+  "parameters": {
+    "agent_type": "repository_analyzer",
+    "task_description": "Analyze the codebase structure",
+    "parameters": {
+      "repository_path": "/path/to/repo"
+    }
+  }
+}
+```
+
+#### Human-in-the-Loop
+
+```http
+POST /copilotkit/messages
+Content-Type: application/json
+
+{
+  "type": "human_approval_request",
+  "data": {
+    "action_id": "unique-action-id",
+    "action_type": "deployment",
+    "description": "Deploy to production environment",
+    "risk_level": "high",
+    "estimated_cost": 25.50
   }
 }
 ```
@@ -183,6 +291,8 @@ This system implements comprehensive security controls with **A+ security rating
 - **Audit Logging**: SOC 2, HIPAA, GDPR compliant logging
 - **Multi-tenancy**: Tenant isolation with context management
 - **Budget Management**: Cost controls and spending limits
+- **Human Approval**: Critical actions require human confirmation
+- **WebSocket Security**: Authenticated real-time connections
 
 ### Security Verification
 
@@ -239,23 +349,37 @@ cd q-and-a-orchestra-agent
 ### Project Structure
 
 ```text
-q-and-a-orchestra-agent/
-├── agents/              # Specialized AI agents
-├── core/                # Core routing and orchestration
-├── providers/           # LLM provider clients
-├── middleware/          # Security and utility middleware
-├── schemas/             # Pydantic schemas
-├── orchestrator/        # Message orchestration
-├── integrations/        # External integrations
-├── enterprise/          # Enterprise features
-├── config/              # Configuration modules
-└── scripts/             # Utility scripts
+├── frontend/              # React frontend with CopilotKit
+│   ├── src/
+│   │   ├── app/          # Next.js app structure
+│   │   ├── components/   # React components
+│   │   ├── hooks/        # Custom React hooks
+│   │   ├── lib/          # Utilities and configuration
+│   │   ├── store/        # Zustand state management
+│   │   └── types/        # TypeScript definitions
+│   └── package.json
+├── q-and-a-orchestra-agent/
+│   ├── agents/              # Specialized AI agents
+│   ├── core/                # Core routing and orchestration
+│   ├── providers/           # LLM provider clients
+│   ├── middleware/          # Security and utility middleware
+│   ├── schemas/             # Pydantic schemas
+│   ├── orchestrator/        # Message orchestration
+│   ├── integrations/        # External integrations
+│   ├── enterprise/          # Enterprise features
+│   ├── config/              # Configuration modules
+│   ├── copilotkit_integration.py  # CopilotKit router
+│   └── scripts/             # Utility scripts
+└── COPILOTKIT_INTEGRATION.md  # Detailed integration docs
 ```
 
 ### Running Tests
 
+**Backend Tests:**
+
 ```bash
 # Run all tests
+cd q-and-a-orchestra-agent
 pytest tests/ -v
 
 # Run security tests
@@ -265,7 +389,17 @@ pytest tests/test_security.py -v
 pytest --cov=. tests/
 ```
 
+**Frontend Tests:**
+
+```bash
+cd frontend
+npm test
+npm run test:coverage
+```
+
 ### Code Quality
+
+**Backend:**
 
 ```bash
 # Lint code
@@ -282,6 +416,20 @@ safety scan
 bandit -r .
 ```
 
+**Frontend:**
+
+```bash
+# Lint and format
+npm run lint
+npm run format
+
+# Type checking
+npm run type-check
+
+# Build check
+npm run build
+```
+
 ---
 
 ## 📊 Monitoring & Observability
@@ -289,7 +437,11 @@ bandit -r .
 ### Health Checks
 
 ```bash
+# Backend health
 curl http://localhost:8000/health
+
+# Frontend health
+curl http://localhost:3000/api/health
 ```
 
 ### Metrics
@@ -299,6 +451,8 @@ curl http://localhost:8000/health
 - Error rates and types
 - Cost tracking
 - Cache hit rates
+- WebSocket connection status
+- Human approval metrics
 
 ### Logging
 
@@ -306,14 +460,20 @@ curl http://localhost:8000/health
 - Configurable log levels
 - Audit trail for all actions
 - Performance tracing
+- Frontend error tracking
 
 ---
 
 ## 🐳 Docker Deployment
 
 ```bash
-# Build the image
-docker build -t agent-orchestra .
+# Build backend image
+cd q-and-a-orchestra-agent
+docker build -t agent-orchestra-backend .
+
+# Build frontend image
+cd ../frontend
+docker build -t agent-orchestra-frontend .
 
 # Run with Docker Compose
 docker-compose up -d
@@ -335,6 +495,7 @@ kubectl get pods -n orchestra
 
 # Port forward
 kubectl port-forward svc/orchestra-api 8000:80
+kubectl port-forward svc/orchestra-frontend 3000:80
 ```
 
 ---
@@ -358,7 +519,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🆘 Support
 
-- **Documentation**: See the `/docs` directory
+- **Documentation**: See the `/docs` directory and `COPILOTKIT_INTEGRATION.md`
 - **Issues**: Create an issue on GitHub
 - **Security**: Report security issues to <security@example.com>
 
@@ -366,16 +527,21 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🎯 Roadmap
 
+- [x] ✅ CopilotKit integration with React frontend
+- [x] ✅ Real-time WebSocket updates
+- [x] ✅ Human approval workflows
+- [x] ✅ TypeScript type safety
 - [ ] Additional model providers (Cohere, Hugging Face)
 - [ ] Advanced agent customization
-- [ ] Real-time collaboration features
 - [ ] Advanced analytics dashboard
 - [ ] Plugin system for custom agents
 - [ ] GraphQL API support
-- [ ] WebSocket real-time updates
+- [ ] Mobile application
 
 ---
 
 ## Acknowledgments
 
 Built with ❤️ for the developer community
+
+Special thanks to the CopilotKit team for enabling seamless AI-human collaboration.
